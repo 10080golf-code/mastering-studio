@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1214">
+<title>마스터링 스튜디오 — 음원 유통 기준에 맞춘 WAV 마스터링</title>
+<meta name="description" content="MP3·WAV 음원을 브라우저에서 바로 불러와 EQ·컴프레서·리미터로 다듬고, 멜론·벅스·유튜브 기준의 음압(LUFS)과 트루피크에 맞춰 44.1kHz/48kHz · 16bit/24bit WAV로 저장하는 마스터링 도구">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="mark">◎</span>
+      <span class="bt"><b>마스터링 스튜디오</b><i>MASTERING STUDIO</i></span>
+    </div>
+    <div class="filechip">
+      <b id="fileName">음원을 불러오세요</b>
+      <i id="fileSub">MP3 · WAV — 파일은 기기 안에서만 처리됩니다</i>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnHelp" type="button">사용법</button>
+      <button class="btn primary" id="btnOpen" type="button">음원 열기</button>
+      <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" hidden>
+    </div>
+  </div>
+</header>
+
+<div class="transport">
+  <div class="transport-in">
+    <button class="play" id="btnPlay" type="button" aria-label="재생"><span id="playIcon">▶</span><span id="playText">재생</span></button>
+    <div class="time"><span id="tCur">0:00</span><span class="dim">/</span><span id="tDur">0:00</span></div>
+
+    <div class="ab" role="group" aria-label="원본과 마스터 비교">
+      <button type="button" data-ab="A" class="on" id="abA">A 원본</button>
+      <button type="button" data-ab="B" id="abB">B 마스터</button>
+    </div>
+
+    <label class="switch" title="원본과 마스터의 음량을 같게 맞춰 비교합니다">
+      <input type="checkbox" id="matchChk" checked>
+      <span>음량 매칭</span>
+    </label>
+
+    <div class="meterbox">
+      <span class="mlabel">순간 음압</span>
+      <b id="liveLufs">—</b><span class="unit">LUFS</span>
+      <div class="meter"><i id="meterFill"></i></div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <label class="vol" title="듣는 음량(마스터 파일에는 영향 없음)">
+      <span>모니터</span>
+      <input type="range" id="volRange" min="-30" max="0" step="1" value="0">
+      <b id="volV">0 dB</b>
+    </label>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section class="panel wavepanel" id="wavePanel">
+    <div class="panelhead">
+      <h2>파형</h2>
+      <div class="legend"><span class="lg src">원본</span><span class="lg mst">마스터</span></div>
+      <div class="headright" id="waveHint">파일을 끌어다 놓거나 ‘음원 열기’를 누르세요</div>
+    </div>
+    <div class="waverow">
+      <canvas id="wave" aria-label="음원 파형. 누르면 그 위치로 이동합니다"></canvas>
+      <div class="dropzone" id="dropzone">
+        <b>음원을 여기에 끌어다 놓으세요</b>
+        <span>MP3 · WAV · M4A — 서버에 올리지 않고 이 화면 안에서만 처리합니다</span>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>길이</span><b id="statDur">—</b></div>
+      <div class="stat"><span>샘플레이트</span><b id="statRate">—</b></div>
+      <div class="stat"><span>채널</span><b id="statCh">—</b></div>
+      <div class="stat"><span>원본 피크</span><b id="statPeak">—</b></div>
+      <div class="stat"><span>원본 음압</span><b id="statLufs">—</b></div>
+      <div class="stat"><span>트루피크</span><b id="statTp">—</b></div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <div class="col-main">
+
+      <section class="panel">
+        <div class="panelhead">
+          <h2>유통 기준 프리셋</h2>
+          <span class="sub">한 번 누르면 음압·톤·다이내믹스가 함께 맞춰져요</span>
+        </div>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panelhead">
+          <h2>마스터링 컨트롤</h2>
+          <button class="link" id="btnReset" type="button">프리셋 값으로 되돌리기</button>
+        </div>
+        <div class="ctl-grid">
+          <div class="ctl-group">
+            <h3>톤 (EQ) <small>dB</small></h3>
+            <div class="slider"><label for="eqLow">저음 <small>90 Hz</small></label><input id="eqLow" type="range" min="-12" max="12" step="0.5" value="0.8"><b id="eqLowV">+0.8</b></div>
+            <div class="slider"><label for="eqLowMid">저중음 <small>260 Hz</small></label><input id="eqLowMid" type="range" min="-12" max="12" step="0.5" value="0"><b id="eqLowMidV">0.0</b></div>
+            <div class="slider"><label for="eqMid">중음 <small>1.2 kHz</small></label><input id="eqMid" type="range" min="-12" max="12" step="0.5" value="0"><b id="eqMidV">0.0</b></div>
+            <div class="slider"><label for="eqHigh">고음 <small>6 kHz</small></label><input id="eqHigh" type="range" min="-12" max="12" step="0.5" value="0.6"><b id="eqHighV">+0.6</b></div>
+            <div class="slider"><label for="eqAir">에어 <small>12 kHz</small></label><input id="eqAir" type="range" min="-12" max="12" step="0.5" value="1.2"><b id="eqAirV">+1.2</b></div>
+          </div>
+
+          <div class="ctl-group">
+            <h3>다이내믹스</h3>
+            <div class="slider"><label for="compAmount">컴프레서 강도</label><input id="compAmount" type="range" min="0" max="100" step="5" value="35"><b id="compAmountV">35</b></div>
+            <div class="slider"><label for="compThreshold">임계값</label><input id="compThreshold" type="range" min="-40" max="-4" step="1" value="-18"><b id="compThresholdV">−18 dB</b></div>
+            <div class="slider"><label for="width">스테레오 폭</label><input id="width" type="range" min="0" max="200" step="1" value="108"><b id="widthV">108%</b></div>
+            <p class="hint">컴프레서는 소리가 큰 부분을 눌러 전체를 고르게 만들고, 스테레오 폭은 좌우 벌어짐을 조절해요.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel guide">
+        <div class="panelhead"><h2>유통 기준 한눈에</h2><span class="sub">WAV로 낼 때 무엇을 고르면 되는지</span></div>
+        <ul>
+          <li><b>44.1 kHz · 16-bit</b><span>멜론·벅스·지니 등 국내 음원 사이트에 내는 기본 규격이에요. 가장 무난합니다.</span></li>
+          <li><b>48 kHz · 24-bit</b><span>유튜브·영상 작업이나 고해상도 마스터를 요구받을 때 쓰는 규격이에요.</span></li>
+          <li><b>음압 −10 LUFS · 트루피크 −1.0 dBTP</b><span>국내 유통 기준이에요. 트루피크가 0 dBTP에 닿으면 변환 과정에서 소리가 깨질 수 있어 −1.0 아래로 두는 게 안전합니다.</span></li>
+        </ul>
+      </section>
+
+    </div>
+
+    <aside class="col-side">
+
+      <section class="panel status">
+        <div class="panelhead">
+          <h2>마스터 상태</h2>
+          <span class="chip" id="presetName">국내 음원 유통 표준</span>
+        </div>
+        <div class="gauge">
+          <div class="big"><b id="estimateLufs">—</b><span>LUFS</span></div>
+          <div class="goal">목표 <b id="targetRead">−10.0</b> LUFS · 차이 <b id="errRead">—</b></div>
+          <div class="gbar"><i id="gaugeFill"></i><em id="gaugeTarget"></em></div>
+          <div class="gscale"><span>−20</span><span>−13</span><span>−6</span></div>
+        </div>
+        <div class="rows">
+          <div><span>트루피크</span><b id="estimateTp">—</b></div>
+          <div><span>리미터 감소(최대)</span><b id="grRead">—</b></div>
+          <div><span>리미터 상한</span><b id="ceilingRead">−1.0 dBTP</b></div>
+        </div>
+        <p class="statusmsg" id="statusText">음원을 불러오면 마스터 결과를 미리 계산해 보여 드려요.</p>
+
+        <div class="slider target"><label for="targetLufs">목표 음압</label><input id="targetLufs" type="range" min="-16" max="-7" step="0.5" value="-10"><b id="targetLufsV">−10.0 LUFS</b></div>
+        <div class="slider target"><label for="ceiling">리미터 상한</label><input id="ceiling" type="range" min="-3" max="-0.1" step="0.1" value="-1"><b id="ceilingV">−1.0 dBTP</b></div>
+      </section>
+
+      <section class="panel export">
+        <div class="panelhead">
+          <h2>WAV 내보내기</h2>
+          <span class="sub">유통사 제출 규격</span>
+        </div>
+
+        <div class="opt">
+          <span class="opt-label">샘플레이트</span>
+          <div class="seg wide" id="srSeg">
+            <button type="button" data-sr="44100" class="on">44.1 kHz<small>음원 유통 표준</small></button>
+            <button type="button" data-sr="48000">48 kHz<small>영상 · 유튜브</small></button>
+          </div>
+        </div>
+
+        <div class="opt">
+          <span class="opt-label">비트 심도</span>
+          <div class="seg wide" id="bdSeg">
+            <button type="button" data-bd="16" class="on">16-bit<small>CD · 일반 납품</small></button>
+            <button type="button" data-bd="24">24-bit<small>고해상도 마스터</small></button>
+          </div>
+        </div>
+
+        <label class="check"><input type="checkbox" id="ditherChk" checked><span>디더링 (16-bit 저장 시)</span></label>
+
+        <label class="field"><span>파일 이름</span><input id="exportName" type="text" placeholder="곡이름_master"></label>
+
+        <button class="btn export-btn" id="btnExport" type="button" disabled>WAV로 내보내기</button>
+
+        <div class="progress" id="exportProgress" hidden>
+          <div class="bar"><i id="exportBar"></i></div>
+          <span id="exportMsg">준비 중…</span>
+        </div>
+
+        <div class="result" id="exportResult" hidden>
+          <div class="ok"><span>✓</span><b>내보내기 완료</b></div>
+          <div class="rname" id="resName">—</div>
+          <div class="rgrid">
+            <div><span>규격</span><b id="resFormat">—</b></div>
+            <div><span>길이</span><b id="resDur">—</b></div>
+            <div><span>용량</span><b id="resSize">—</b></div>
+            <div><span>음압</span><b id="resLufs">—</b></div>
+            <div><span>트루피크</span><b id="resTp">—</b></div>
+          </div>
+          <a class="btn primary" id="resDownload" download>다시 내려받기</a>
+        </div>
+
+        <p class="fine">음원은 서버로 올라가지 않고 이 브라우저 안에서만 처리됩니다.</p>
+      </section>
+
+    </aside>
+  </div>
+</main>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modalbox">
+    <button class="x" id="btnHelpClose" type="button" aria-label="닫기">✕</button>
+    <h2>사용법</h2>
+    <ol>
+      <li><b>음원 열기</b> — MP3나 WAV를 고르거나 화면에 끌어다 놓으세요. 파일은 서버로 가지 않고 이 기기 안에서만 열립니다.</li>
+      <li><b>프리셋 고르기</b> — 국내 음원 유통(멜론·벅스), 글로벌 스트리밍·유튜브, 발라드, 트로트·댄스 중에서 목적에 맞는 기준을 누르세요.</li>
+      <li><b>A/B로 비교</b> — 재생하면서 <b>A 원본</b>과 <b>B 마스터</b>를 눌러 바로 바꿔 들을 수 있어요. ‘음량 매칭’을 켜면 두 쪽 음량이 같아져서 커진 소리에 속지 않고 비교됩니다.</li>
+      <li><b>WAV로 저장</b> — 44.1kHz/16-bit(음원 유통 표준), 48kHz/24-bit(영상·고해상도) 중에서 골라 내보내면, 음압과 트루피크를 맞춘 WAV 파일이 내려받아집니다.</li>
+    </ol>
+    <div class="note">
+      <b>음압(LUFS)</b>은 사람이 느끼는 소리의 크기이고, <b>트루피크(dBTP)</b>는 실제로 재생될 때 튀는 순간 최대치예요. 유통사에 올릴 때는 목표 음압에 맞추고 트루피크를 −1.0 dBTP 아래로 두면, 변환 과정에서 소리가 깨지지 않습니다.
+    </div>
+    <div class="note">
+      스트리밍 서비스는 재생할 때 음량을 자동으로 맞추기도 합니다. 그래서 국내 유통용은 −10 LUFS, 유튜브·글로벌은 −14 LUFS를 기준으로 잡았어요. 곡 분위기에 따라 프리셋을 누른 뒤 슬라이더로 조금씩 조정하시면 됩니다.
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/dsp.js"></script>
+<script src="js/master.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
