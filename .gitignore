@@ -1,0 +1,8 @@
+# 테스트 산출물·임시 파일 (원본: work_mastering_web/)
+shots/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+.venv/
+node_modules/

@@ -8,7 +8,7 @@ MP3·WAV 음원을 브라우저에서 바로 불러와 **EQ · 컴프레서 · �
 `index.html` 하나를 열면 바로 동작합니다.
 
 > 라이브 주소: <https://10080golf-code.github.io/mastering-studio/>
-> (GitHub Pages · `main` 브랜치 루트 배포. 고친 뒤 올리는 방법은 `DEPLOY_GUIDE.md` 참고.)
+> (GitHub Pages · `gh-pages` 브랜치 루트 배포. 고친 뒤 올리는 방법은 `DEPLOY_GUIDE.md` 참고.)
 
 ---
 

@@ -9,15 +9,18 @@
 
 ---
 
-## 0. 먼저 확인
+## 0. 지금 상태 (2026-12-11 배포 완료)
 
 | 항목 | 값 |
 |---|---|
+| 라이브 | <https://10080golf-code.github.io/mastering-studio/> |
+| 저장소 | <https://github.com/10080golf-code/mastering-studio> (public) |
+| Pages 소스 | `gh-pages` 브랜치 / `/(root)` · 빌드 상태 built |
+| `main` 브랜치 | 앱 코드 + `README.md`·`DEPLOY_GUIDE.md` + `test/`·`test_web.py` (Pages 는 main 을 보지 않습니다) |
 | 올릴 폴더 | `work_mastering_web/` |
-| 올릴 파일 | `index.html`, `styles.css`, `js/`, `README.md`, `DEPLOY_GUIDE.md` |
-| 올리지 않을 것 | `test/`, `test_web.py`, `shots/`, `__pycache__/` (용량만 차지, 공개할 필요 없음) |
 | 서버 필요 | 없음 (정적 파일만) |
-| 도메인 | `https://10080golf-code.github.io/<저장소이름>/` |
+
+고친 내용을 올릴 때는 `sh repos/push_mastering.sh` 한 번이면 `main` 과 `gh-pages` 가 함께 갱신되고 Pages 가 다시 배포됩니다.
 
 ---
 
@@ -47,18 +50,20 @@ git push -u origin main
 > 이 작업 공간의 `git`/`gh`는 이미 청풍 님 GitHub(@10080golf-code)에 연결되어 있습니다.
 > `repos/push_mastering.sh` 를 쓰면 위 과정을 한 번에 할 수 있습니다 (아래 4장).
 
-### 1-3. Pages 켜기
+### 1-3. Pages 켜기 (지금은 이미 켜져 있음)
 저장소 → **Settings → Pages**
 * Source: **Deploy from a branch**
-* Branch: **main** / 폴더: **/ (root)** → **Save**
+* Branch: **`gh-pages`** / 폴더: **/ (root)** → **Save**
 
 1~2분 뒤 <https://10080golf-code.github.io/mastering-studio/> 가 열립니다.
+(`main` / root 로 골라도 index.html 이 루트에 있어 똑같이 열립니다. 다만 배포용으로는
+`gh-pages` 가 가볍습니다 — 테스트·문서가 빠진 정적 파일만 있습니다.)
 
 ### 1-4. 고친 뒤 반영
 ```bash
 sh repos/push_mastering.sh
 ```
-(원본 `work_mastering_web/` → 저장소 복사 → 커밋 → 푸시 → Pages 자동 재배포)
+(원본 `work_mastering_web/` → `main` 커밋·푸시 → `gh-pages` 에 정적 파일만 푸시 → Pages 자동 재배포)
 
 ---
 
@@ -94,15 +99,15 @@ python3 -m http.server 8080
 ## 4. `repos/push_mastering.sh` 가 하는 일
 
 ```
-1) work_mastering_web 에서 배포용 파일만 repos/mastering-studio 로 복사
-2) 바뀐 내용이 있으면 커밋
-3) origin(main)으로 푸시
-4) GitHub Pages 를 main / 루트로 켜고 빌드 상태 확인
+1) work_mastering_web 에서 index.html·styles.css·js/·test/·test_web.py·문서를 repos/mastering-studio 로 복사
+2) 바뀐 내용이 있으면 커밋하고 main 으로 푸시
+3) gh-pages 브랜치에 배포용 정적 파일(index.html·styles.css·js/·.nojekyll)만 올려 푸시
+4) Pages 빌드 상태와 라이브 응답 코드 확인
 ```
 
 ```bash
-sh repos/push_mastering.sh          # 복사 + 커밋 + 푸시 + Pages
-sh repos/push_mastering.sh pages    # 푸시 없이 Pages 상태만 확인/켜기
+sh repos/push_mastering.sh          # 복사 + 커밋 + 푸시(main·gh-pages) + 상태 확인
+sh repos/push_mastering.sh pages    # 푸시 없이 Pages 상태만 확인
 ```
 
 처음 한 번은 저장소가 없으면 안내만 하고 멈춥니다.
@@ -114,7 +119,8 @@ sh repos/push_mastering.sh pages    # 푸시 없이 Pages 상태만 확인/켜�
 
 ## 5. 배포 후 확인할 것
 
-* 첫 화면이 뜨고 콘솔 오류가 없는지
+* 첫 화면이 뜨고 콘솔 오류가 없는지 — `python3 work_mastering_web/live_check.py https://10080golf-code.github.io/mastering-studio/`
+  (프리셋 4종 · EQ 5밴드 · 모바일 가로 넘침 · 콘솔 오류를 확인하고 `shots/live_home.png` 를 남깁니다)
 * MP3 하나를 올려 파형·음압이 표시되는지
 * `WAV로 내보내기` → 내려받은 파일이 44.1kHz/16bit(또는 48kHz/24bit)로 열리는지
 * 폰에서 열었을 때 가로 스크롤이 생기지 않는지
